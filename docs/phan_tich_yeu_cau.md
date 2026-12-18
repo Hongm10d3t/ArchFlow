@@ -33,6 +33,7 @@
 | 8   | Cấu thành "Số tiền gốc bỏ ra" của công trình | Bao gồm 4 khoản: chi phí trả CTV thiết kế, tiền nhập vật liệu thi công, tiền thuê nhân công thi công, và chi phí phát sinh khác tại công trình (vận chuyển, bốc xếp, hoa hồng...). Không gộp lương nhân viên nội bộ vào tiền gốc công trình. |
 | 9   | Cơ cấu lương nhân viên nội bộ                | Gồm **lương cứng theo số ngày công thực tế trong tháng** và **tăng ca / làm thêm giờ**.                                                                                                                                                      |
 | 10  | Hình thức chấm công nhân viên                | Tích chọn từng ngày công (**1 công**, **0.5 công**, **nghỉ phép**, **nghỉ không lương**) trực tiếp trên bảng tháng.                                                                                                                          |
+| 11  | Cách tính chi phí nhân công thuê ngoài       | Mỗi đầu việc tính theo **ngày công** hoặc **diện tích thi công (m²)**. Mặc định theo m². Thành tiền bằng số lượng nhân đơn giá và được làm tròn đến đồng. |
 
 ## 5. Định hướng phân chia module hệ thống
 

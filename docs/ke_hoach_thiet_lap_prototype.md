@@ -41,7 +41,7 @@ Dữ liệu mẫu phải mang tính thực tế của một studio kiến trúc 
 | **Công trình (`projects`)** | 6 công trình | **2 công trình Chỉ thiết kế** (1 Đang thực hiện, 1 Hoàn thành) và **4 công trình Trọn gói** (2 Đang thực hiện, 1 Đã bàn giao – còn công nợ, 1 Hoàn thành). |
 | **Đợt tạm ứng (`project_payments`)** | 2–3 đợt / công trình | Phân rõ `scope` (`DESIGN`, `CONSTRUCTION`, `EXTRA`), có ngày tháng và % tạm ứng rõ ràng. |
 | **Hạng mục vật liệu (`project_materials`)** | 3–4 hạng mục / công trình trọn gói | Ví dụ: *Phần thô*, *Điện nước*, *Hoàn thiện*; mỗi hạng mục chứa **3–5 dòng vật liệu chi tiết trong mảng JSON `items`** (`name`, `unit`, `quantity`, `unit_price`, `total_price`) và `total_amount` khớp tổng. |
-| **Nhân công thuê ngoài (`project_labors`)** | 2–3 đầu việc / công trình trọn gói | Ví dụ: *Thợ xây tô*, *Thợ điện nước*, *Thợ sơn bả* kèm ngày chi và số tiền. |
+| **Nhân công thuê ngoài (`project_labors`)** | 2–3 đầu việc / công trình trọn gói | Dữ liệu mẫu có dòng theo ngày công, dòng theo m² và một khoản chi cũ chỉ có thành tiền để thử luồng chuyển đổi. |
 | **Phát sinh (`project_extras`)** | 2–3 khoản / công trình trọn gói | Phủ đủ 3 loại: `REVENUE_INCREASE` (thêm hạng mục), `REVENUE_DECREASE` (giảm trừ), `COST` (vận chuyển, bốc xếp, hoa hồng) để chứng minh không làm đổi hợp đồng gốc. |
 
 ---
@@ -59,6 +59,7 @@ Dữ liệu mẫu phải mang tính thực tế của một studio kiến trúc 
   * **Cột trái (Thao tác theo từng mục):**
     * Với công trình **Trọn gói**, tách rõ 2 cụm/tab **Mục Thiết kế** (giống hệt công trình *Chỉ thiết kế*: giá trị thiết kế, các đợt tạm ứng, chọn/tạo mới CTV + nhập thẳng chi phí) và **Mục Thi công** (giá trị hợp đồng gốc, các đợt tạm ứng theo % hoặc số tiền, bảng hạng mục vật liệu, bảng nhân công thuê ngoài) kèm mục **Phát sinh** tách riêng.
     * **Form nhập vật liệu theo hạng mục:** Khi bấm thêm/sửa vật liệu của 1 hạng mục, hiển thị form nhập theo từng hàng gồm `Tên vật liệu | Đơn vị tính | Số lượng | Đơn giá | Tổng giá` (tự động nhân `Số lượng × Đơn giá`, tự động cộng `total_amount` cho hạng mục và lưu mảng JSON `items`). Có sẵn các nút gợi ý nhanh hạng mục/đầu việc trên giao diện (chọn hoặc gõ tay).
+    * **Form nhập chi phí nhân công** có hai lựa chọn theo ngày công hoặc theo m², với m² là mặc định. Người dùng nhập số lượng (tối đa hai chữ số thập phân) và đơn giá để xem thành tiền ngay. Khoản chi cũ có thể giữ số tiền đã ghi khi sửa thông tin hoặc chuyển sang một trong hai cách tính.
   * **Cột phải (Tóm tắt tài chính cố định):** Cập nhật theo thời gian thực ngay khi người dùng thêm/sửa dữ liệu, hiển thị rõ 3 khối số liệu: **Riêng mục Thiết kế**, **Riêng mục Thi công** (nếu là Trọn gói) và **Tổng toàn gói** (Giá trị, Đã thu, Tiền gốc bỏ ra, Công nợ còn lại, Lợi nhuận tạm tính).
 
 ### Module 3: Quản lý Nhân sự, Chấm công & Lương

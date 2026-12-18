@@ -164,16 +164,21 @@ Lưu từng hạng mục vật liệu trong mục Thi công của công trình t
 ```
 
 ### 2.10. Bảng `project_labors`
-Lưu chi phí thuê nhân công theo từng đầu việc trong mục Thi công của công trình trọn gói.
+Lưu chi phí thuê nhân công theo từng đầu việc trong mục Thi công của công trình trọn gói. Mỗi dòng áp dụng một đơn vị tính. Nếu một đầu việc có cả hai cách thuê, ghi thành hai dòng.
 
 | Tên trường | Kiểu dữ liệu | Ràng buộc | Mô tả ngắn |
 | :--- | :--- | :--- | :--- |
 | `id` | `BIGINT` | `PK, AUTO_INCREMENT` | Mã dòng chi phí nhân công |
 | `project_id` | `BIGINT` | `FK -> projects.id, NOT NULL` | Công trình trọn gói liên quan |
 | `task_name` | `VARCHAR(150)` | `NOT NULL` | Tên đầu việc nhân công thuê ngoài (gợi ý frontend hoặc nhập tay) |
-| `amount` | `DECIMAL(15,0)` | `NOT NULL` | Số tiền thuê nhân công (VNĐ) |
+| `rate_unit` | `VARCHAR(10)` | `NULL` với khoản chi cũ | `WORK_DAY` (ngày công) hoặc `AREA_M2` (m²) |
+| `quantity` | `DECIMAL(12,2)` | `> 0` khi có `rate_unit` | Số ngày công hoặc diện tích thi công, tối đa hai chữ số thập phân |
+| `unit_price` | `DECIMAL(15,0)` | `> 0` khi có `rate_unit` | Đơn giá theo ngày công hoặc m², tính bằng VNĐ |
+| `amount` | `DECIMAL(15,0)` | `NOT NULL` | Thành tiền dùng để tổng hợp chi phí. Khoản mới tính bằng `ROUND(quantity × unit_price, 0)` và phải đạt ít nhất 1 VNĐ |
 | `expense_date` | `DATE` | `NULL` | Ngày chi trả nhân công |
 | `note` | `VARCHAR(255)` | `NULL` | Ghi chú thêm (nếu có) |
+
+Ba trường `rate_unit`, `quantity` và `unit_price` cùng có giá trị với khoản tính theo đơn vị. Với bản ghi cũ chỉ có `amount`, bản prototype bổ sung ba trường này với giá trị `null` khi đọc `localStorage` và giữ số tiền đã ghi. Người dùng có thể cập nhật thông tin của khoản chi cũ hoặc chọn đơn vị và nhập số lượng, đơn giá để tính lại thành tiền.
 
 ### 2.11. Bảng `project_extras`
 Lưu riêng mục Phát sinh (phát sinh tăng/giảm giá trị hợp đồng và các chi phí phát sinh tại công trình như vận chuyển, bốc xếp, hoa hồng...), tách bạch hoàn toàn với hợp đồng gốc.

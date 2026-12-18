@@ -8,7 +8,24 @@ import type {
   ProjectLabor,
   ProjectMaterial,
   ProjectPayment,
+  ProjectLaborRate,
 } from '../types/database';
+
+const MAX_LABOR_AMOUNT = 999_999_999_999_999;
+
+export function calculateLaborAmount({ quantity, unit_price }: ProjectLaborRate): number | null {
+  const hundredths = Math.round(quantity * 100);
+  if (
+    hundredths <= 0 || hundredths > 999_999_999_999 || quantity !== hundredths / 100 ||
+    !Number.isInteger(unit_price) || unit_price <= 0 || unit_price > MAX_LABOR_AMOUNT
+  ) {
+    return null;
+  }
+
+  // Multiply in hundredths of a đồng to round half up without floating-point errors.
+  const amount = (BigInt(hundredths) * BigInt(unit_price) + 50n) / 100n;
+  return amount > 0n && amount <= BigInt(MAX_LABOR_AMOUNT) ? Number(amount) : null;
+}
 
 export interface ScopeFinancials {
   contractValue: number;

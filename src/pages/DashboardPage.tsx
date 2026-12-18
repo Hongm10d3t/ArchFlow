@@ -211,7 +211,7 @@ export const DashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header + Period Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -309,10 +309,9 @@ export const DashboardPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Main Grid: Chart & Project Summary (Left) + Debt Actions (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left 7 cols */}
-        <div className="lg:col-span-7 space-y-5">
+      {/* Chart and project summary alongside debt actions */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_clamp(21rem,30vw,29rem)] gap-4">
+        <div className="min-w-0 space-y-4">
           {/* Monochrome Minimalist Bar Chart (6 months T7-T12) */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
@@ -336,7 +335,7 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="relative h-64 flex items-end justify-between gap-3 sm:gap-5 pt-6 pb-2 border-b border-slate-100">
+            <div className="relative grid h-64 grid-cols-6 gap-1.5 border-b border-slate-100 pt-6 pb-2 sm:gap-4">
               {/* Subtle horizontal gridlines */}
               <div className="pointer-events-none absolute inset-x-0 top-6 bottom-2 flex flex-col justify-between">
                 {[0, 1, 2, 3].map((line) => (
@@ -344,7 +343,7 @@ export const DashboardPage: React.FC = () => {
                 ))}
               </div>
 
-              {chartData.items.map((item) => {
+              {chartData.items.map((item, index) => {
                 const revH = Math.max(4, Math.round((item.revenue / chartData.maxVal) * 100));
                 const costH = Math.max(4, Math.round((item.baseCost / chartData.maxVal) * 100));
                 const isHovered = hoveredMonth === item.month;
@@ -354,11 +353,13 @@ export const DashboardPage: React.FC = () => {
                     key={item.month}
                     onMouseEnter={() => setHoveredMonth(item.month)}
                     onMouseLeave={() => setHoveredMonth(null)}
-                    className="relative flex-1 h-full flex flex-col justify-end items-center group cursor-pointer"
+                    className="relative flex h-full min-w-0 flex-col items-center justify-end group cursor-pointer"
                   >
                     {/* Tooltip */}
                     {isHovered && (
-                      <div className="absolute -top-2 z-20 -translate-y-full bg-slate-900 text-white rounded-xl px-3 py-2 text-[11px] shadow-lg whitespace-nowrap pointer-events-none">
+                      <div className={`absolute -top-2 z-20 -translate-y-full bg-slate-900 text-white rounded-xl px-3 py-2 text-[11px] shadow-lg whitespace-nowrap pointer-events-none ${
+                        index === 0 ? 'left-0' : index === chartData.items.length - 1 ? 'right-0' : ''
+                      }`}>
                         <div className="font-semibold text-slate-300 mb-1">
                           Tháng {item.month}/2026
                         </div>
@@ -373,7 +374,7 @@ export const DashboardPage: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="w-full h-full flex items-end justify-center gap-1.5 px-1 z-10">
+                    <div className="z-10 flex h-full w-full items-end justify-center gap-1 px-0.5 sm:gap-1.5 sm:px-1">
                       <div
                         className="w-4 sm:w-6 rounded-t-md bg-[#1E293B] group-hover:bg-blue-600 transition-all duration-300"
                         style={{ height: `${revH}%` }}
@@ -388,9 +389,9 @@ export const DashboardPage: React.FC = () => {
               })}
             </div>
 
-            <div className="flex justify-between gap-3 sm:gap-5 pt-2.5 text-xs font-semibold text-slate-500">
+            <div className="grid grid-cols-6 gap-1.5 pt-2.5 text-xs font-semibold text-slate-500 sm:gap-4">
               {chartData.items.map((item) => (
-                <div key={item.month} className="flex-1 text-center">
+                <div key={item.month} className="text-center">
                   {item.label}
                 </div>
               ))}
@@ -470,8 +471,8 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right 5 cols: Debt Collection Action List */}
-        <div className="lg:col-span-5 space-y-5">
+        {/* Debt collection actions */}
+        <div className="min-w-0">
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -546,9 +547,9 @@ export const DashboardPage: React.FC = () => {
         onClose={() => setQuickPayProject(null)}
         title={`Ghi nhận thu — ${quickPayProject?.name ?? ''}`}
         subtitle="Thêm nhanh 1 đợt thanh toán mới vào hồ sơ công trình."
-        maxWidth="md"
+        maxWidth="xl"
       >
-        <form onSubmit={handleSaveQuickPayment} className="space-y-4">
+        <form onSubmit={handleSaveQuickPayment} className="modal-form space-y-4">
           {quickPayProject?.project_type === 'FULL_PACKAGE' && (
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">

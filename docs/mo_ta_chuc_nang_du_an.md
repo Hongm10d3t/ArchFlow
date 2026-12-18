@@ -43,7 +43,7 @@
 
 - **Hợp đồng gốc & các đợt tạm ứng:** Ghi nhận **giá trị hợp đồng thi công gốc** và thêm/sửa linh hoạt từng đợt tạm ứng (theo % hoặc số tiền + ngày tạm ứng).
 - **Bảng nhập vật liệu:** Ghi nhận chi phí vật liệu theo từng hạng mục dưới dạng bảng; giao diện cung cấp sẵn các hạng mục gợi ý để nhập nhanh, mục chưa có cho phép gõ tay trực tiếp.
-- **Bảng nhân công thuê ngoài:** Ghi nhận tiền thuê nhân công theo từng đầu việc theo cơ chế bảng có sẵn gợi ý và cho phép gõ tay tương tự bảng vật liệu.
+- **Bảng nhân công thuê ngoài** cho phép chọn đầu việc từ gợi ý hoặc nhập tên trực tiếp. Chọn tính **theo ngày công** hoặc **theo diện tích thi công (m²)**, mặc định theo m² khi thêm mới. Nhập số lượng và đơn giá để xem thành tiền, làm tròn đến đồng. Danh sách hiển thị số lượng, đơn giá và thành tiền để tiện đối chiếu. Khoản chi cũ dùng số tiền đã ghi cho đến khi người dùng chuyển sang cách tính theo đơn vị.
 - **Mục Phát sinh (tách riêng):** Ghi nhận riêng các khoản thu/chi phát sinh tăng giảm và chi phí phát sinh tại công trình (vận chuyển, bốc xếp, hoa hồng...) mà **không làm thay đổi giá trị hợp đồng gốc**.
 
 ### Kiểm soát tài chính ngay trên từng công trình

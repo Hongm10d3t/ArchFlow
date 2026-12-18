@@ -8,12 +8,13 @@ import type {
   Project,
   ProjectDesignCtv,
   ProjectExtra,
-  ProjectLabor,
+  ProjectLaborDetails,
+  ProjectLaborRate,
   ProjectMaterial,
   ProjectPayment,
   User,
 } from '../types/database';
-import { calculateEmployeeMonthPayroll } from '../utils/calculations';
+import { calculateEmployeeMonthPayroll, calculateLaborAmount } from '../utils/calculations';
 import { getTodayISO } from '../utils/format';
 
 const DB_STORAGE_KEY = 'archiflow_prototype_db_v2';
@@ -72,8 +73,8 @@ interface AppContextValue {
   deleteProjectMaterial: (id: number) => void;
 
   // Labors
-  addProjectLabor: (data: Omit<ProjectLabor, 'id'>) => void;
-  updateProjectLabor: (id: number, patch: Partial<ProjectLabor>) => void;
+  addProjectLabor: (details: ProjectLaborDetails, rate: ProjectLaborRate) => boolean;
+  updateProjectLabor: (id: number, details: ProjectLaborDetails, rate: ProjectLaborRate | null) => boolean;
   deleteProjectLabor: (id: number) => void;
 
   // Extras
@@ -114,7 +115,12 @@ function loadDatabase(): AppDatabase {
     if (raw) {
       const parsed = JSON.parse(raw) as AppDatabase;
       if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.projects)) {
-        return parsed;
+        return {
+          ...parsed,
+          project_labors: (parsed.project_labors ?? []).map((labor) => labor.rate_unit
+            ? labor
+            : { ...labor, rate_unit: null, quantity: null, unit_price: null }),
+        };
       }
     }
   } catch {
@@ -420,20 +426,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Labors
-  const addProjectLabor = (data: Omit<ProjectLabor, 'id'>) => {
+  const addProjectLabor = (details: ProjectLaborDetails, rate: ProjectLaborRate) => {
+    const amount = calculateLaborAmount(rate);
+    if (amount === null) return false;
+
     setDb((prev) => ({
       ...prev,
-      project_labors: [...prev.project_labors, { ...data, id: nextId(prev.project_labors) }],
+      project_labors: [
+        ...prev.project_labors,
+        { ...details, ...rate, amount, id: nextId(prev.project_labors) },
+      ],
     }));
     showToast('Đã thêm chi phí nhân công thuê ngoài.');
+    return true;
   };
 
-  const updateProjectLabor = (id: number, patch: Partial<ProjectLabor>) => {
+  const updateProjectLabor = (id: number, details: ProjectLaborDetails, rate: ProjectLaborRate | null) => {
+    const amount = rate ? calculateLaborAmount(rate) : null;
+    if (rate && amount === null) return false;
+
+    const changes = rate && amount !== null ? { ...details, ...rate, amount } : details;
     setDb((prev) => ({
       ...prev,
-      project_labors: prev.project_labors.map((l) => (l.id === id ? { ...l, ...patch } : l)),
+      project_labors: prev.project_labors.map((l) => (l.id === id ? { ...l, ...changes } : l)),
     }));
     showToast('Đã cập nhật chi phí nhân công.');
+    return true;
   };
 
   const deleteProjectLabor = (id: number) => {

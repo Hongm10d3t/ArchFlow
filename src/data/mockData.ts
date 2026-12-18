@@ -3,6 +3,7 @@ import type {
   Attendance,
   AttendanceStatus,
   Payroll,
+  ProjectLabor,
 } from '../types/database';
 import { calculateEmployeeMonthPayroll } from '../utils/calculations';
 
@@ -474,24 +475,24 @@ export function createInitialDatabase(): AppDatabase {
     },
   ];
 
-  const project_labors = [
+  const project_labors: ProjectLabor[] = [
     // Project 1
-    { id: 1, project_id: 1, task_name: 'Thợ xây tô', amount: 185000000, expense_date: '2026-10-28', note: 'Khoán nhân công phần thô đợt 1' },
-    { id: 2, project_id: 1, task_name: 'Thợ điện nước', amount: 54000000, expense_date: '2026-11-22', note: 'Đi âm điện nước toàn bộ' },
-    { id: 3, project_id: 1, task_name: 'Thợ ốp lát', amount: 48000000, expense_date: '2026-12-03', note: 'Tạm ứng nhân công ốp lát' },
+    { id: 1, project_id: 1, task_name: 'Thợ xây tô', rate_unit: 'AREA_M2', quantity: 1000, unit_price: 185000, amount: 185000000, expense_date: '2026-10-28', note: 'Khoán nhân công phần thô đợt 1' },
+    { id: 2, project_id: 1, task_name: 'Thợ điện nước', rate_unit: 'WORK_DAY', quantity: 120, unit_price: 450000, amount: 54000000, expense_date: '2026-11-22', note: 'Đi âm điện nước toàn bộ' },
+    { id: 3, project_id: 1, task_name: 'Thợ ốp lát', rate_unit: null, quantity: null, unit_price: null, amount: 48000000, expense_date: '2026-12-03', note: 'Tạm ứng nhân công ốp lát' },
 
     // Project 2
-    { id: 4, project_id: 2, task_name: 'Thợ xây tô', amount: 140000000, expense_date: '2026-11-28', note: 'Nhân công móng & tầng 1' },
-    { id: 5, project_id: 2, task_name: 'Thợ điện nước', amount: 32000000, expense_date: '2026-12-02', note: null },
+    { id: 4, project_id: 2, task_name: 'Thợ xây tô', rate_unit: 'AREA_M2', quantity: 800, unit_price: 175000, amount: 140000000, expense_date: '2026-11-28', note: 'Nhân công móng & tầng 1' },
+    { id: 5, project_id: 2, task_name: 'Thợ điện nước', rate_unit: 'WORK_DAY', quantity: 62.5, unit_price: 512000, amount: 32000000, expense_date: '2026-12-02', note: null },
 
     // Project 3
-    { id: 6, project_id: 3, task_name: 'Thợ xây tô', amount: 260000000, expense_date: '2026-09-18', note: null },
-    { id: 7, project_id: 3, task_name: 'Thợ sơn bả', amount: 72000000, expense_date: '2026-11-04', note: null },
-    { id: 8, project_id: 3, task_name: 'Thợ điện nước', amount: 68000000, expense_date: '2026-10-20', note: null },
+    { id: 6, project_id: 3, task_name: 'Thợ xây tô', rate_unit: 'AREA_M2', quantity: 1300, unit_price: 200000, amount: 260000000, expense_date: '2026-09-18', note: null },
+    { id: 7, project_id: 3, task_name: 'Thợ sơn bả', rate_unit: 'AREA_M2', quantity: 480, unit_price: 150000, amount: 72000000, expense_date: '2026-11-04', note: null },
+    { id: 8, project_id: 3, task_name: 'Thợ điện nước', rate_unit: 'WORK_DAY', quantity: 136, unit_price: 500000, amount: 68000000, expense_date: '2026-10-20', note: null },
 
     // Project 4
-    { id: 9, project_id: 4, task_name: 'Thợ mộc & Lắp đặt nội thất', amount: 135000000, expense_date: '2026-09-25', note: null },
-    { id: 10, project_id: 4, task_name: 'Thợ trần thạch cao', amount: 42000000, expense_date: '2026-08-28', note: null },
+    { id: 9, project_id: 4, task_name: 'Thợ mộc & Lắp đặt nội thất', rate_unit: 'AREA_M2', quantity: 500, unit_price: 270000, amount: 135000000, expense_date: '2026-09-25', note: null },
+    { id: 10, project_id: 4, task_name: 'Thợ trần thạch cao', rate_unit: 'WORK_DAY', quantity: 84, unit_price: 500000, amount: 42000000, expense_date: '2026-08-28', note: null },
   ];
 
   const project_extras = [

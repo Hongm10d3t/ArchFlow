@@ -1054,9 +1054,9 @@ export const HRPage: React.FC<{ activeTab: HrTab }> = ({ activeTab }) => {
         open={empModalOpen}
         onClose={() => setEmpModalOpen(false)}
         title={editingEmp ? 'Cập nhật hồ sơ nhân viên' : 'Thêm nhân viên nội bộ'}
-        maxWidth="md"
+        maxWidth="2xl"
       >
-        <form onSubmit={saveEmployee} className="space-y-4">
+        <form onSubmit={saveEmployee} className="modal-form space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="sm:col-span-2">
               <label className="block text-sm font-medium text-slate-700 mb-1">

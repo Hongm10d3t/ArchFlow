@@ -26,6 +26,7 @@ import { LABOR_TASK_PRESETS } from '../data/mockData';
 import type {
   ExtraEntryType,
   ExtraScope,
+  LaborRateUnit,
   PaymentScope,
   ProjectDesignCtv,
   ProjectExtra,
@@ -34,10 +35,12 @@ import type {
   ProjectPayment,
   ProjectStatus,
 } from '../types/database';
-import { calculateProjectFinancials } from '../utils/calculations';
+import { calculateLaborAmount, calculateProjectFinancials } from '../utils/calculations';
 import { formatDateVN, formatVND, getTodayISO } from '../utils/format';
 
 type DetailTab = 'DESIGN' | 'CONSTRUCTION' | 'EXTRAS';
+
+const LABOR_UNIT_LABELS: Record<LaborRateUnit, string> = { WORK_DAY: 'công', AREA_M2: 'm²' };
 
 export const ProjectDetailPage: React.FC = () => {
   const { id } = useParams();
@@ -120,7 +123,9 @@ export const ProjectDetailPage: React.FC = () => {
   const [laborModalOpen, setLaborModalOpen] = useState(false);
   const [editingLabor, setEditingLabor] = useState<ProjectLabor | null>(null);
   const [laborTaskName, setLaborTaskName] = useState('');
-  const [laborAmount, setLaborAmount] = useState(0);
+  const [laborRateUnit, setLaborRateUnit] = useState<LaborRateUnit | ''>('AREA_M2');
+  const [laborQuantity, setLaborQuantity] = useState('');
+  const [laborUnitPrice, setLaborUnitPrice] = useState(0);
   const [laborDate, setLaborDate] = useState(getTodayISO());
   const [laborNote, setLaborNote] = useState('');
 
@@ -336,39 +341,49 @@ export const ProjectDetailPage: React.FC = () => {
     setCtvModalOpen(false);
   };
 
+  const quantityText = laborQuantity.trim().replace(',', '.');
+  const quantity = /^(?:\d{1,10}(?:\.\d{0,2})?|\.\d{1,2})$/.test(quantityText)
+    ? Number(quantityText)
+    : 0;
+  const laborRate = laborRateUnit
+    ? { rate_unit: laborRateUnit, quantity, unit_price: laborUnitPrice }
+    : null;
+  const laborAmount = laborRate ? calculateLaborAmount(laborRate) : editingLabor?.amount;
+  const laborByDay = laborRateUnit === 'WORK_DAY';
+
   const openLaborModal = (existing?: ProjectLabor) => {
     setEditingLabor(existing ?? null);
-    if (existing) {
-      setLaborTaskName(existing.task_name);
-      setLaborAmount(existing.amount);
-      setLaborDate(existing.expense_date ?? getTodayISO());
-      setLaborNote(existing.note ?? '');
-    } else {
-      setLaborTaskName('');
-      setLaborAmount(0);
-      setLaborDate(getTodayISO());
-      setLaborNote('');
-    }
+    setLaborTaskName(existing?.task_name ?? '');
+    setLaborRateUnit(existing ? existing.rate_unit ?? '' : 'AREA_M2');
+    setLaborQuantity(existing?.quantity?.toLocaleString('vi-VN', { useGrouping: false }) ?? '');
+    setLaborUnitPrice(existing?.unit_price ?? 0);
+    setLaborDate(existing ? existing.expense_date ?? '' : getTodayISO());
+    setLaborNote(existing?.note ?? '');
     setLaborModalOpen(true);
   };
 
   const saveLabor = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!laborTaskName.trim() || laborAmount <= 0) {
-      showToast('Vui lòng nhập tên đầu việc và số tiền hợp lệ.', 'error');
+    if (!laborTaskName.trim()) {
+      showToast('Vui lòng nhập tên đầu việc.', 'error');
       return;
     }
-    const payload = {
+    if (laborRate && quantity <= 0) {
+      showToast('Nhập số lượng lớn hơn 0, tối đa 10 chữ số nguyên và 2 chữ số thập phân.', 'error');
+      return;
+    }
+    const details = {
       project_id: project.id,
       task_name: laborTaskName.trim(),
-      amount: laborAmount,
       expense_date: laborDate || null,
       note: laborNote.trim() || null,
     };
-    if (editingLabor) {
-      updateProjectLabor(editingLabor.id, payload);
-    } else {
-      addProjectLabor(payload);
+    const saved = editingLabor
+      ? updateProjectLabor(editingLabor.id, details, laborRate)
+      : laborRate && addProjectLabor(details, laborRate);
+    if (!saved) {
+      showToast('Kiểm tra đơn giá. Thành tiền phải từ 1 ₫ đến 999.999.999.999.999 ₫.', 'error');
+      return;
     }
     setLaborModalOpen(false);
   };
@@ -426,23 +441,23 @@ export const ProjectDetailPage: React.FC = () => {
     !isFullPackage && activeTab === 'CONSTRUCTION' ? 'DESIGN' : activeTab;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Breadcrumb & Back */}
       <div className="flex items-center justify-between gap-4">
         <button
           type="button"
           onClick={() => navigate('/cong-trinh')}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+          className="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Công trình</span>
+          <ArrowLeft className="size-4 shrink-0" />
+          <span className="shrink-0">Công trình</span>
           <span className="text-slate-300">/</span>
           <span className="text-slate-800 font-semibold truncate max-w-[260px] sm:max-w-md">
             {project.name}
           </span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={openEditProject}
@@ -465,7 +480,7 @@ export const ProjectDetailPage: React.FC = () => {
       {/* Project Header Card */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{project.name}</h1>
               <ProjectTypeBadge type={project.project_type} />
@@ -492,7 +507,7 @@ export const ProjectDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 self-start md:self-center">
+          <div className="flex max-w-full flex-wrap items-center gap-2.5 self-start md:self-center">
             <ProjectStatusBadge status={project.status} />
             <select
               value={project.status}
@@ -501,7 +516,7 @@ export const ProjectDetailPage: React.FC = () => {
                 showToast('Đã cập nhật trạng thái công trình.');
               }}
               aria-label="Đổi trạng thái công trình"
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
+              className="max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
             >
               <option value="IN_PROGRESS">Đang thực hiện</option>
               <option value="HANDED_OVER_DEBT">Đã bàn giao – còn công nợ</option>
@@ -512,9 +527,9 @@ export const ProjectDetailPage: React.FC = () => {
       </div>
 
       {/* 2-Column Main Workspace */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_clamp(20rem,25vw,26rem)] gap-4 items-start">
         {/* Left Column: Detailed Operations */}
-        <div className="xl:col-span-8 space-y-5">
+        <div className="min-w-0 space-y-4">
           {/* Tabs */}
           <div className="border-b border-slate-200 flex items-center gap-6 overflow-x-auto">
             <button
@@ -1035,6 +1050,14 @@ export const ProjectDetailPage: React.FC = () => {
                         <div>
                           <div className="font-semibold text-sm text-slate-900">{lb.task_name}</div>
                           <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+                            {lb.rate_unit ? (
+                              <span className="tabular-nums">
+                                {lb.quantity.toLocaleString('vi-VN')} {LABOR_UNIT_LABELS[lb.rate_unit]}
+                                {' × '}{formatVND(lb.unit_price)}/{LABOR_UNIT_LABELS[lb.rate_unit]}
+                              </span>
+                            ) : (
+                              <span>Khoản chi cũ</span>
+                            )}
                             {lb.expense_date && (
                               <span className="tabular-nums">
                                 Ngày chi: {formatDateVN(lb.expense_date)}
@@ -1052,6 +1075,7 @@ export const ProjectDetailPage: React.FC = () => {
                               type="button"
                               onClick={() => openLaborModal(lb)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              aria-label={`Sửa chi phí ${lb.task_name}`}
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -1059,6 +1083,7 @@ export const ProjectDetailPage: React.FC = () => {
                               type="button"
                               onClick={() => deleteProjectLabor(lb.id)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              aria-label={`Xóa chi phí ${lb.task_name}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1251,7 +1276,7 @@ export const ProjectDetailPage: React.FC = () => {
         </div>
 
         {/* Right Column: Real-time Financial Control Sidebar */}
-        <div className="xl:col-span-4">
+        <div className="min-w-0">
           <ProjectFinancialSidebar project={project} summary={summary} />
         </div>
       </div>
@@ -1262,9 +1287,9 @@ export const ProjectDetailPage: React.FC = () => {
         open={editProjectOpen}
         onClose={() => setEditProjectOpen(false)}
         title="Cập nhật thông tin công trình"
-        maxWidth="lg"
+        maxWidth="2xl"
       >
-        <form onSubmit={saveEditProject} className="space-y-4">
+        <form onSubmit={saveEditProject} className="modal-form space-y-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
               Tên công trình <span className="text-rose-500">*</span>
@@ -1388,9 +1413,9 @@ export const ProjectDetailPage: React.FC = () => {
                 ? 'Thêm đợt tạm ứng Thi công'
                 : 'Ghi nhận thu Phát sinh'
         }
-        maxWidth="md"
+        maxWidth="xl"
       >
-        <form onSubmit={savePayment} className="space-y-4">
+        <form onSubmit={savePayment} className="modal-form space-y-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Tên đợt</label>
             <input
@@ -1478,9 +1503,9 @@ export const ProjectDetailPage: React.FC = () => {
         open={ctvModalOpen}
         onClose={() => setCtvModalOpen(false)}
         title={editingCtv ? 'Cập nhật chi phí CTV' : 'Thêm CTV tham gia thiết kế'}
-        maxWidth="md"
+        maxWidth="2xl"
       >
-        <form onSubmit={saveCtv} className="space-y-4">
+        <form onSubmit={saveCtv} className="modal-form space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-sm font-medium text-slate-700">
@@ -1607,20 +1632,20 @@ export const ProjectDetailPage: React.FC = () => {
         open={laborModalOpen}
         onClose={() => setLaborModalOpen(false)}
         title={editingLabor ? 'Cập nhật nhân công thuê ngoài' : 'Thêm đầu việc nhân công thuê ngoài'}
-        maxWidth="md"
+        maxWidth="2xl"
       >
-        <form onSubmit={saveLabor} className="space-y-4">
+        <form onSubmit={saveLabor} className="modal-form space-y-4 sm:space-y-5">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
               Gợi ý đầu việc nhanh
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {LABOR_TASK_PRESETS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setLaborTaskName(preset)}
-                  className={`px-3 py-1 rounded-full text-xs font-medium border cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-full text-sm font-medium border cursor-pointer ${
                     laborTaskName === preset
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -1632,50 +1657,97 @@ export const ProjectDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Tên đầu việc nhân công <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={laborTaskName}
-              onChange={(e) => setLaborTaskName(e.target.value)}
-              placeholder="Chọn gợi ý hoặc tự nhập"
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="labor-task-name" className="block text-sm font-medium text-slate-700 mb-1">
+                Tên đầu việc nhân công <span className="text-rose-500">*</span>
+              </label>
+              <input
+                id="labor-task-name"
+                type="text"
+                required
+                value={laborTaskName}
+                onChange={(e) => setLaborTaskName(e.target.value)}
+                placeholder="Chọn gợi ý hoặc tự nhập"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="labor-rate-unit" className="block text-sm font-medium text-slate-700 mb-1">
+                Cách tính chi phí
+              </label>
+              <select
+                id="labor-rate-unit"
+                value={laborRateUnit}
+                onChange={(e) => setLaborRateUnit(e.target.value as LaborRateUnit | '')}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              >
+                {editingLabor?.rate_unit === null && <option value="">Giữ số tiền đã ghi</option>}
+                <option value="WORK_DAY">Theo ngày công</option>
+                <option value="AREA_M2">Theo diện tích thi công (m²)</option>
+              </select>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Số tiền thuê <span className="text-rose-500">*</span>
-              </label>
-              <CurrencyInput value={laborAmount} onChange={setLaborAmount} required />
+          {laborRateUnit && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="labor-quantity" className="block text-sm font-medium text-slate-700 mb-1">
+                  {laborByDay ? 'Số ngày công' : 'Diện tích thi công (m²)'} <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="labor-quantity"
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  value={laborQuantity}
+                  onChange={(e) => setLaborQuantity(e.target.value)}
+                  placeholder={laborByDay ? 'Ví dụ 2,5' : 'Ví dụ 35,5'}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm tabular-nums focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="labor-unit-price" className="block text-sm font-medium text-slate-700 mb-1">
+                  {laborByDay ? 'Đơn giá mỗi công' : 'Đơn giá mỗi m²'} <span className="text-rose-500">*</span>
+                </label>
+                <CurrencyInput id="labor-unit-price" value={laborUnitPrice} onChange={setLaborUnitPrice} required />
+              </div>
             </div>
+          )}
+
+          <div className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <span className="text-sm font-medium text-slate-600">Thành tiền</span>
+            <output className="text-right text-base font-bold text-slate-900 tabular-nums sm:text-lg">
+              {laborAmount == null ? '—' : formatVND(laborAmount)}
+            </output>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Ngày chi</label>
+              <label htmlFor="labor-expense-date" className="block text-sm font-medium text-slate-700 mb-1">Ngày chi</label>
               <input
+                id="labor-expense-date"
                 type="date"
                 value={laborDate}
                 onChange={(e) => setLaborDate(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
               />
             </div>
+            <div>
+              <label htmlFor="labor-note" className="block text-sm font-medium text-slate-700 mb-1">Ghi chú</label>
+              <input
+                id="labor-note"
+                type="text"
+                value={laborNote}
+                onChange={(e) => setLaborNote(e.target.value)}
+                placeholder="Ghi chú đội thợ, giai đoạn..."
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Ghi chú</label>
-            <input
-              type="text"
-              value={laborNote}
-              onChange={(e) => setLaborNote(e.target.value)}
-              placeholder="Ghi chú đội thợ, giai đoạn..."
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <div className="flex flex-wrap justify-end gap-2.5 border-t border-slate-100 pt-4">
             <button
               type="button"
               onClick={() => setLaborModalOpen(false)}
@@ -1699,9 +1771,9 @@ export const ProjectDetailPage: React.FC = () => {
         onClose={() => setExtraModalOpen(false)}
         title={editingExtra ? 'Cập nhật khoản phát sinh' : 'Thêm khoản phát sinh'}
         subtitle="Không làm thay đổi giá trị hợp đồng gốc."
-        maxWidth="md"
+        maxWidth="xl"
       >
-        <form onSubmit={saveExtra} className="space-y-4">
+        <form onSubmit={saveExtra} className="modal-form space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {isFullPackage && (
               <div>

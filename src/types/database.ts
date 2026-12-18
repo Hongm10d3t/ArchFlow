@@ -110,14 +110,25 @@ export interface ProjectMaterial {
   note: string | null;
 }
 
-export interface ProjectLabor {
-  id: number;
+export type LaborRateUnit = 'WORK_DAY' | 'AREA_M2';
+
+export interface ProjectLaborRate {
+  rate_unit: LaborRateUnit;
+  quantity: number;
+  unit_price: number;
+}
+
+export interface ProjectLaborDetails {
   project_id: number;
   task_name: string;
-  amount: number;
   expense_date: string | null;
   note: string | null;
 }
+
+export type ProjectLabor = ProjectLaborDetails & {
+  id: number;
+  amount: number;
+} & (ProjectLaborRate | { rate_unit: null; quantity: null; unit_price: null });
 
 export type ExtraScope = 'DESIGN' | 'CONSTRUCTION';
 export type ExtraEntryType = 'REVENUE_INCREASE' | 'REVENUE_DECREASE' | 'COST';
