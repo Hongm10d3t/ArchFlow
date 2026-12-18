@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -9,7 +10,7 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { CurrencyInput, Modal } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import type { AttendanceStatus, Collaborator, Employee } from '../types/database';
@@ -111,6 +112,7 @@ export const HRPage: React.FC<{ activeTab: HrTab }> = ({ activeTab }) => {
   const [editingCollab, setEditingCollab] = useState<Collaborator | null>(null);
   const [collabName, setCollabName] = useState('');
   const [collabPhone, setCollabPhone] = useState('');
+  const [expandedCollaboratorId, setExpandedCollaboratorId] = useState<number | null>(null);
 
   const monthDays = useMemo(
     () => getMonthDays(selectedYear, selectedMonth),
@@ -317,7 +319,9 @@ export const HRPage: React.FC<{ activeTab: HrTab }> = ({ activeTab }) => {
 
   const handleDeleteCollaborator = (collab: Collaborator) => {
     const res = deleteCollaborator(collab.id);
-    if (!res.ok && res.error) {
+    if (res.ok) {
+      setExpandedCollaboratorId((id) => (id === collab.id ? null : id));
+    } else if (res.error) {
       showToast(res.error, 'error');
     }
   };
@@ -879,9 +883,9 @@ export const HRPage: React.FC<{ activeTab: HrTab }> = ({ activeTab }) => {
       {/* TAB 4: DANH SÁCH CTV */}
       {activeTab === 'COLLABORATORS' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-500">
-              Danh bạ Cộng tác viên (CTV) tham gia thiết kế — lưu ngắn gọn tên và SĐT để chọn nhanh trong từng công trình.
+              Chọn một CTV để xem các công trình họ tham gia.
             </p>
             <button
               type="button"
@@ -910,40 +914,86 @@ export const HRPage: React.FC<{ activeTab: HrTab }> = ({ activeTab }) => {
                     const entries = db.project_design_ctvs.filter(
                       (c) => c.collaborator_id === collab.id
                     );
+                    const projectIds = new Set(entries.map((entry) => entry.project_id));
+                    const projects = db.projects.filter((project) => projectIds.has(project.id));
                     const totalPaid = entries.reduce((sum, e) => sum + e.amount, 0);
+                    const isExpanded = expandedCollaboratorId === collab.id;
+                    const projectsRowId = `collaborator-projects-${collab.id}`;
+
                     return (
-                      <tr key={collab.id} className="hover:bg-slate-50/70">
-                        <td className="py-4 px-5 font-semibold text-slate-900">
-                          {collab.full_name}
-                        </td>
-                        <td className="py-4 px-4 text-slate-600 tabular-nums">
-                          {collab.phone || '—'}
-                        </td>
-                        <td className="py-4 px-4 text-right text-slate-700 tabular-nums">
-                          {entries.length} công trình
-                        </td>
-                        <td className="py-4 px-4 text-right font-semibold text-slate-900 tabular-nums">
-                          {formatVND(totalPaid)}
-                        </td>
-                        <td className="py-4 px-5 text-right">
-                          <div className="inline-flex items-center gap-1">
+                      <React.Fragment key={collab.id}>
+                        <tr
+                          className="cursor-pointer hover:bg-slate-50/70"
+                          onClick={() => setExpandedCollaboratorId((id) => (id === collab.id ? null : collab.id))}
+                        >
+                          <td className="px-5 py-4">
                             <button
                               type="button"
-                              onClick={() => openCollabModal(collab)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              aria-expanded={isExpanded}
+                              aria-controls={isExpanded ? projectsRowId : undefined}
+                              className="inline-flex items-center gap-2 rounded-sm text-left font-semibold text-slate-900 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-500 cursor-pointer"
                             >
-                              <Edit3 className="w-4 h-4" />
+                              <ChevronDown
+                                aria-hidden="true"
+                                className={`size-4 shrink-0 text-slate-500 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                              />
+                              {collab.full_name}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCollaborator(collab)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+                          </td>
+                          <td className="py-4 px-4 text-slate-600 tabular-nums">
+                            {collab.phone || '—'}
+                          </td>
+                          <td className="py-4 px-4 text-right text-slate-700 tabular-nums">
+                            {projects.length} công trình
+                          </td>
+                          <td className="py-4 px-4 text-right font-semibold text-slate-900 tabular-nums">
+                            {formatVND(totalPaid)}
+                          </td>
+                          <td className="py-4 px-5 text-right" onClick={(e) => e.stopPropagation()}>
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                aria-label={`Sửa CTV ${collab.full_name}`}
+                                onClick={() => openCollabModal(collab)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Xóa CTV ${collab.full_name}`}
+                                onClick={() => handleDeleteCollaborator(collab)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        {isExpanded && (
+                          <tr id={projectsRowId}>
+                            <td colSpan={5} className="bg-slate-50/80 px-5 py-3">
+                              {projects.length ? (
+                                <ul className="ml-2 space-y-1 border-l border-slate-200 pl-3">
+                                  {projects.map((project) => (
+                                    <li key={project.id}>
+                                      <Link
+                                        to={`/cong-trinh/${project.id}?tab=DESIGN`}
+                                        className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium text-blue-700 hover:bg-blue-50 hover:underline focus-visible:outline-2 focus-visible:outline-blue-500"
+                                      >
+                                        <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
+                                        {project.name}
+                                      </Link>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="pl-5 text-slate-500">Chưa tham gia công trình nào.</p>
+                              )}
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>
